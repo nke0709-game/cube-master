@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>짱샘 큐브 마스터</title>
+
+  <!-- 아이패드/모바일 홈 화면 아이콘 & 웹 앱 설정 -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="짱샘 큐브" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#FFF8E7" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua (제목) & Nanum Gothic (본문) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet" />
+  <!-- Tone.js (음향 효과용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF8E7',
+            softYellow: '#FFE699',
+            skyPastel: '#B9E2FA',
+            peachCoral: '#FFD1C1',
+            mintPastel: '#C9F2D9',
+            cocoa: '#5A4634',
+          },
+          fontFamily: {
+            jua: ['"Jua"', 'sans-serif'],
+            body: ['"Nanum Gothic"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF8E7;
+      background-image: radial-gradient(#F0E2C4 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: #5A4634;
+      font-family: 'Nanum Gothic', sans-serif;
+    }
+
+    .font-title {
+      font-family: 'Jua', sans-serif;
+    }
+
+    .ribbon-shadow {
+      box-shadow: 0 6px 0 #E0B85A;
+    }
+
+    .card-shadow {
+      box-shadow: 0 5px 0 rgba(90, 70, 52, 0.14);
+    }
+
+    .btn-pop {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-pop:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(90, 70, 52, 0.2) !important;
+    }
+
+    /* 가로 스크롤바 숨기기 (모바일 탭용) */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 2.8s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pb-12 px-3 sm:px-6">
+
+  <!-- 상단 리본 헤더 -->
+  <header class="w-full max-w-2xl mt-5 mb-4 text-center relative">
+    <!-- 소리 켜기/끄기 버튼 -->
+    <button
+      id="sound-toggle-btn"
+      onclick="toggleSound()"
+      class="btn-pop absolute top-0 right-0 bg-white border-2 border-cocoa rounded-full w-11 h-11 flex items-center justify-center text-xl shadow-[0_3px_0_#5A4634]"
+      title="소리 켜기/끄기"
+    >
+      🔊
+    </button>
+    <div class="inline-block bg-softYellow border-4 border-cocoa rounded-3xl px-6 py-3 ribbon-shadow relative">
+      <span class="absolute -top-3 -left-3 text-2xl animate-float">✨</span>
+      <span class="absolute -bottom-3 -right-3 text-2xl animate-float" style="animation-delay: 1s;">⭐</span>
+      <h1 class="font-title text-2xl sm:text-3xl text-cocoa tracking-wide">
+        짱샘 큐브 마스터
+      </h1>
+    </div>
+    <p class="mt-3 text-sm sm:text-base font-bold text-cocoa/80">
+      얼티미티원 큐브와 3×3×3 큐브를 선택해서 쉽게 따라 해 봐요!
+    </p>
+
+    <!-- 큐브 모드 전환 버튼 -->
+    <div class="mt-4 inline-flex bg-white/90 border-3 border-cocoa rounded-2xl p-1.5 gap-1.5 card-shadow">
+      <button
+        id="mode-333-btn"
+        onclick="switchMode('333')"
+        class="btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-cocoa bg-skyPastel shadow-[0_2px_0_#5A4634]"
+      >
+        🟨 3×3×3 큐브 (1~8)
+      </button>
+      <button
+        id="mode-ultimate-btn"
+        onclick="switchMode('ultimate')"
+        class="btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-transparent text-cocoa/70 hover:bg-amber-50"
+      >
+        🔷 얼티미티원 (1~7)
+      </button>
+    </div>
+  </header>
+
+  <!-- 단계 선택 탭 -->
+  <nav class="w-full max-w-2xl mb-4 overflow-x-auto no-scrollbar pb-1">
+    <div id="step-tabs" class="flex gap-2 min-w-max px-1">
+      <!-- JS로 동적 생성 -->
+    </div>
+  </nav>
+
+  <!-- 메인 학습 카드 -->
+  <main id="step-card" class="w-full max-w-2xl bg-white border-4 border-cocoa rounded-3xl p-5 sm:p-6 card-shadow animate-pop">
+    <!-- JS로 현재 단계 내용 렌더링 -->
+  </main>
+
+  <!-- 하단 이전 / 다음 버튼 -->
+  <div class="w-full max-w-2xl flex items-center justify-between gap-3 mt-5">
+    <button id="prev-btn" class="btn-pop flex-1 bg-skyPastel border-3 border-cocoa font-title text-lg sm:text-xl py-3 px-4 rounded-2xl shadow-[0_4px_0_#5A4634] disabled:opacity-40 disabled:cursor-not-allowed">
+      ⬅ 이전 단계
+    </button>
+    <button id="next-btn" class="btn-pop flex-1 bg-softYellow border-3 border-cocoa font-title text-lg sm:text-xl py-3 px-4 rounded-2xl shadow-[0_4px_0_#5A4634] disabled:opacity-40 disabled:cursor-not-allowed">
+      다음 단계 ➡
+    </button>
+  </div>
+
+  <!-- 축하 모달 (alert 대신 사용) -->
+  <div id="celebrate-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-cream border-4 border-cocoa rounded-3xl p-6 max-w-sm w-full text-center card-shadow animate-pop">
+      <div class="text-5xl mb-3">🏆🎉</div>
+      <h2 class="font-title text-2xl sm:text-3xl mb-2 text-cocoa">와! 축하해요!</h2>
+      <p id="celebrate-text" class="font-bold text-sm sm:text-base text-cocoa/80 mb-5">
+        모든 단계를 완료했어요!<br />
+        이제 너도 <span class="text-orange-600">큐브 박사님!</span>
+      </p>
+      <button id="close-modal-btn" class="btn-pop bg-mintPastel border-3 border-cocoa font-title text-lg px-6 py-2.5 rounded-2xl shadow-[0_4px_0_#5A4634]">
+        야호! 계속 보기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 얼티미티원 큐브 단계별 데이터 (1~7단계)
+    const ultimateSteps = [
+      {
+        id: 1,
+        badge: '1단계',
+        title: '윗면 십자(+) 만들기',
+        bgClass: 'bg-softYellow',
+        accentColor: '#FFE699',
+        summary: '윗면 가운데 축(배꼽) 색을 보고 십자 모양 4칸을 맞춰요.',
+        tip: '얼티미트 1은 333 그림큐브 응용큐브라 가운데 축이 기준이에요!',
+        chant: null,
+        notation: null,
+        formulas: [],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <!-- 큐브 외곽 -->
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <!-- 3x3 칸 -->
+            <!-- Row 1 -->
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <!-- Row 2 -->
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <!-- 가운데 대각선 조각 (노랑+빨강) -->
+            <g>
+              <rect x="71" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+              <polygon points="71,71 109,109 71,109" fill="#FACC15"/>
+              <circle cx="90" cy="90" r="15" fill="none" stroke="#5A4634" stroke-width="2.5"/>
+              <text x="90" y="94" text-anchor="middle" font-size="9" font-weight="bold" fill="#5A4634">짱샘</text>
+            </g>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <!-- Row 3 -->
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+          </svg>
+        `,
+      },
+      {
+        id: 2,
+        badge: '2단계',
+        title: '두 번째 줄 축(센터) 맞추기',
+        bgClass: 'bg-skyPastel',
+        accentColor: '#B9E2FA',
+        summary: '중간줄 4면의 중심 무늬가 윗면과 이어지도록 방향을 맞춰요.',
+        tip: '시트지 무늬 방향을 확인하는 얼티미트 1만의 핵심 단계예요!',
+        chant: ['두 번 내려 빼기', '가운데 축 돌리기', '다시 위로 올리기'],
+        notation: 'F2 · U / U\' · F2',
+        formulas: [],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <rect x="25" y="25" width="130" height="130" rx="16" fill="#5A4634"/>
+            <!-- 1층 (위) -->
+            <rect x="33" y="33" width="35" height="35" rx="5" fill="#F87171"/>
+            <rect x="72" y="33" width="35" height="35" rx="5" fill="#F87171"/>
+            <rect x="111" y="33" width="35" height="35" rx="5" fill="#FACC15"/>
+            <!-- 2층 (가운데) -->
+            <rect x="33" y="72" width="35" height="35" rx="5" fill="#E5E7EB"/>
+            <g>
+              <rect x="72" y="72" width="35" height="35" rx="5" fill="#FACC15"/>
+              <polygon points="72,72 107,72 72,107" fill="#F87171"/>
+            </g>
+            <rect x="111" y="72" width="35" height="35" rx="5" fill="#E5E7EB"/>
+            <!-- 3층 (아래) -->
+            <rect x="33" y="111" width="35" height="35" rx="5" fill="#E5E7EB"/>
+            <rect x="72" y="111" width="35" height="35" rx="5" fill="#FACC15"/>
+            <rect x="111" y="111" width="35" height="35" rx="5" fill="#E5E7EB"/>
+            <!-- 회전 화살표 -->
+            <path d="M 152 90 A 18 18 0 0 1 135 120" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="130,118 140,126 138,113" fill="#F59E0B"/>
+          </svg>
+        `,
+      },
+      {
+        id: 3,
+        badge: '3단계',
+        title: '첫 번째 줄 맞추기',
+        bgClass: 'bg-mintPastel',
+        accentColor: '#C9F2D9',
+        summary: '귀퉁이 조각을 넣을 자리 아래에 두고 오른손 마법 공식을 반복해요.',
+        tip: '두 색 조합(예: 파랑+초록)을 보고 내 자리가 맞는지 확인하세요.',
+        chant: ['올리고! (R)', '밀고! (U)', '내리고! (R\')', '당기고! (U\')'],
+        notation: "R · U · R' · U' (오른손 마법 공식)",
+        formulas: [
+          {
+            name: '오른손 마법 공식',
+            moves: ['R', 'U', "R'", "U'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <!-- 대각선 완성된 면 예시 -->
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <polygon points="28,28 66,66 28,66" fill="#FACC15"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <polygon points="71,71 109,109 71,109" fill="#FACC15"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <polygon points="114,114 152,152 114,152" fill="#FACC15"/>
+          </svg>
+        `,
+      },
+      {
+        id: 4,
+        badge: '4단계',
+        title: '두 번째 줄 맞추기',
+        bgClass: 'bg-peachCoral',
+        accentColor: '#FFD1C1',
+        summary: '맞춘 1층을 아래로 뒤집어 잡고 333 4단계와 똑같이 2층 조각을 넣어요.',
+        tip: '오른쪽/왼쪽 방향을 보고 골라 돌리세요.',
+        chant: ['2층 색깔 찾기', 'T자 모양 만들기', '방향 보고 넣기!'],
+        notation: null,
+        formulas: [
+          {
+            name: '오른쪽 아래로 넣기',
+            moves: ['U', 'R', "U'", "R'", "U'", "F'", 'U', 'F'],
+          },
+          {
+            name: '왼쪽 아래로 넣기',
+            moves: ["U'", "L'", 'U', 'L', 'U', 'F', "U'", "F'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <!-- 3층 (위, 아직 미완성) -->
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#60A5FA"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <!-- 2층 (중간, 완성!) -->
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#60A5FA"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#60A5FA"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#60A5FA"/>
+            <!-- 1층 (아래, 완성!) -->
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+            <!-- T자 하이라이트 -->
+            <path d="M 90 48 L 90 90" stroke="#FDE047" stroke-width="5" stroke-dasharray="4 4"/>
+            <circle cx="90" cy="48" r="6" fill="#FDE047"/>
+          </svg>
+        `,
+      },
+      {
+        id: 5,
+        badge: '5단계',
+        title: '아랫면 모서리(십자)',
+        bgClass: 'bg-skyPastel',
+        accentColor: '#B9E2FA',
+        summary: '마지막 면에 십자 모양이 나올 때까지 아래 공식을 반복해요.',
+        tip: '점 → ㄱ자 → 일자 → 십자가 순서로 맞춰져요.',
+        chant: ['앞면 시계 (F)', '올리고 (R)', '밀고 (U)', '내리고 (R\')', '당기고 (U\')', '앞면 반시계 (F\')'],
+        notation: "F · R · U · R' · U' · F'",
+        formulas: [
+          {
+            name: '십자 공식',
+            moves: ['F', 'R', 'U', "R'", "U'", "F'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <rect x="30" y="30" width="120" height="120" rx="16" fill="#5A4634"/>
+            <rect x="38" y="38" width="32" height="32" rx="5" fill="#E5E7EB"/>
+            <rect x="74" y="38" width="32" height="32" rx="5" fill="#34D399"/>
+            <rect x="110" y="38" width="32" height="32" rx="5" fill="#E5E7EB"/>
+
+            <rect x="38" y="74" width="32" height="32" rx="5" fill="#60A5FA"/>
+            <rect x="74" y="74" width="32" height="32" rx="5" fill="#FACC15"/>
+            <rect x="110" y="74" width="32" height="32" rx="5" fill="#60A5FA"/>
+
+            <rect x="38" y="110" width="32" height="32" rx="5" fill="#E5E7EB"/>
+            <rect x="74" y="110" width="32" height="32" rx="5" fill="#60A5FA"/>
+            <rect x="110" y="110" width="32" height="32" rx="5" fill="#E5E7EB"/>
+
+            <!-- 시계 방향 회전 화살표 -->
+            <path d="M 15 90 A 75 75 0 0 1 60 20" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="56,14 68,20 57,28" fill="#3B82F6"/>
+            <path d="M 165 90 A 75 75 0 0 1 120 160" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="124,166 112,160 123,152" fill="#3B82F6"/>
+          </svg>
+        `,
+      },
+      {
+        id: 6,
+        badge: '6단계 (핵심!)',
+        title: '아랫면 전체 맞추기',
+        bgClass: 'bg-softYellow',
+        accentColor: '#FFE699',
+        summary: '물고기 모양을 왼쪽 아래에 두고 공식을 1~2번 쓰면 마지막 면 완성!',
+        tip: '삼각 무늬가 헷갈려도 가운데 축 색 기준으로 판단하면 돼요.',
+        chant: ['올리고! (R)', '밀고! (U)', '내리고! (R\')', '밀고! (U)', '올리고! (R)', '두 번 밀고! (U2)', '내리고! (R\')'],
+        notation: "R · U · R' · U · R · U2 · R'",
+        formulas: [
+          {
+            name: '물고기 공식',
+            moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 mx-auto">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <!-- 3x3 노랑/파랑 대각선 예시 -->
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#3B82F6"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#3B82F6"/>
+
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <!-- 센터 -->
+            <g>
+              <rect x="71" y="71" width="38" height="38" rx="6" fill="#3B82F6"/>
+              <polygon points="71,71 109,109 71,109" fill="#FACC15"/>
+            </g>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#3B82F6"/>
+
+            <!-- 돋보기 아이콘 -->
+            <circle cx="90" cy="90" r="24" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+            <line x1="107" y1="107" x2="128" y2="128" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        `,
+      },
+    ];
+
+    // 인포그래픽과 똑같은 3×3×3 입체 큐브 SVG 생성 헬퍼
+    const C = {
+      W: '#FFFFFF', // 흰색
+      Y: '#FDE047', // 노란색
+      G: '#D1D5DB', // 회색
+      R: '#EF4444', // 빨간색
+      O: '#FB923C', // 주황색
+      B: '#3B82F6', // 파란색
+      GR: '#22C55E', // 초록색
+    };
+
+    function drawIsoCube(top, left, right, ox = 0, oy = 0, s = 14) {
+      const dx = s * 0.866;
+      const dy = s * 0.5;
+      const stroke = '#2B2118';
+      let out = `<g transform="translate(${ox}, ${oy})">`;
+
+      // 윗면 (3x3)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = (c - r) * dx;
+          const y = (c + r) * dy;
+          const pts = `${x},${y} ${x + dx},${y + dy} ${x},${y + 2 * dy} ${x - dx},${y + dy}`;
+          out += `<polygon points="${pts}" fill="${C[top[r][c]] || top[r][c]}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>`;
+        }
+      }
+      // 왼쪽 앞면 (3x3)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = (-3 + c) * dx;
+          const y = (3 + c) * dy + r * s;
+          const pts = `${x},${y} ${x + dx},${y + dy} ${x + dx},${y + dy + s} ${x},${y + s}`;
+          out += `<polygon points="${pts}" fill="${C[left[r][c]] || left[r][c]}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>`;
+        }
+      }
+      // 오른쪽 앞면 (3x3)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = c * dx;
+          const y = (6 - c) * dy + r * s;
+          const pts = `${x},${y} ${x + dx},${y - dy} ${x + dx},${y - dy + s} ${x},${y + s}`;
+          out += `<polygon points="${pts}" fill="${C[right[r][c]] || right[r][c]}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>`;
+        }
+      }
+      out += `</g>`;
+      return out;
+    }
+
+    // 일반 3x3x3 큐브 단계별 데이터 (1~8단계)
+    const cube333Steps = [
+      {
+        id: 1,
+        badge: '1단계',
+        title: '노란 배꼽에 흰 꽃잎 4개 (데이지꽃)',
+        bgClass: 'bg-skyPastel',
+        accentColor: '#B9E2FA',
+        summary: '노란 해님(가운데) 주변에 하얀 꽃잎 4개를 모아 데이지꽃을 만들어요!',
+        tip: '귀퉁이 색은 상관없어요. + 모양 4칸만 흰색이면 성공!',
+        chant: ['옆줄에 흰색이 있을 때: 올리고! (R)'],
+        notation: null,
+        formulas: [
+          {
+            name: '옆줄에 흰색이 있을 때',
+            moves: ['R'],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 210 118" class="w-52 sm:w-60 h-auto">
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','Y','G'],['G','G','G'],['G','G','G']],
+              [['G','Y','G'],['O','O','O'],['O','O','O']],
+              54, 14, 13
+            )}
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','Y','G'],['G','G','G'],['G','G','G']],
+              [['G','Y','G'],['R','R','O'],['O','O','O']],
+              156, 14, 13
+            )}
+          </svg>
+        `,
+      },
+      {
+        id: 2,
+        badge: '2단계',
+        title: '꽃잎을 바닥으로 내리기 (1층 모서리)',
+        bgClass: 'bg-peachCoral',
+        accentColor: '#FFD1C1',
+        summary: '옆면 색깔을 똑같이 맞춘 뒤, 아래로 두 번(쿵! 쿵! 180°) 돌려 바닥으로 내려요!',
+        tip: '4개 꽃잎을 다 내리면 바닥에 하얀 십자가 완성!',
+        chant: ['앞면 두 번 (F2)'],
+        notation: null,
+        formulas: [
+          {
+            name: '바닥으로 내리기',
+            moves: ['F2'],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 230 120" class="w-56 sm:w-64 h-auto">
+            ${drawIsoCube(
+              [['G','W','G'],['W','Y','W'],['G','W','G']],
+              [['G','B','G'],['G','B','G'],['G','B','G']],
+              [['G','GR','G'],['R','R','R'],['R','R','R']],
+              50, 16, 13
+            )}
+            <!-- 가운데 화살표 -->
+            <path d="M98 62 H118 M112 56 L119 62 L112 68" fill="none" stroke="#F472B6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            ${drawIsoCube(
+              [['G','W','G'],['W','Y','W'],['G','W','G']],
+              [['G','B','G'],['G','B','G'],['G','B','G']],
+              [['G','R','G'],['R','R','R'],['R','R','R']],
+              170, 16, 13
+            )}
+            <!-- 180도 회전 화살표 -->
+            <path d="M188 38 A 28 28 0 0 1 188 92" fill="none" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="184,90 194,96 189,84" fill="#EF4444"/>
+            <rect x="172" y="54" width="36" height="16" rx="5" fill="#2B2118"/>
+            <text x="190" y="66" text-anchor="middle" font-size="10" font-weight="900" fill="#FDE047">180°</text>
+          </svg>
+        `,
+      },
+      {
+        id: 3,
+        badge: '3단계',
+        title: '1층 구석 4개 채우기 (1층 완성)',
+        bgClass: 'bg-softYellow',
+        accentColor: '#FFE699',
+        summary: "하얀 조각 제자리를 찾아서 '트위스트(오른손 마법 공식)'로 쏙 넣어 1층을 완성해요!",
+        tip: '아랫줄 한 줄이 모두 같은 색이 되면 성공!',
+        chant: ['올리고! (R)', '밀고! (U)', '내리고! (R\')', '당기고! (U\')'],
+        notation: null,
+        formulas: [
+          {
+            name: '오른손 마법 공식',
+            moves: ['R', 'U', "R'", "U'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FFFFFF"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#FFFFFF"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 230 124" class="w-56 sm:w-64 h-auto">
+            <!-- 왼쪽 큐브 -->
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','G','G'],['B','B','B'],['B','B','B']],
+              [['G','G','G'],['R','R','O'],['R','R','O']],
+              50, 20, 13
+            )}
+            <!-- 오른쪽 큐브 (맨 앞쪽 구석 칸에 흰색 조각 채우기) -->
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','G','G'],['B','B','B'],['B','B','W']],
+              [['G','G','G'],['R','R','O'],['W','R','O']],
+              164, 20, 13
+            )}
+            <!-- 오른쪽 큐브 위쪽: 조각이 빠져나온 빈자리 느낌 (점선) -->
+            <polygon points="186,28 197,34 186,40 175,34" fill="#D1D5DB" fill-opacity="0.6" stroke="#2B2118" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <!-- 튀어나온 입체 흰색 블록 (오른쪽 위) -->
+            <g transform="translate(18, -8)">
+              <polygon points="175,24 188,30 175,36 162,30" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>
+              <polygon points="162,30 175,36 175,50 162,44" fill="#F1F5F9" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>
+              <polygon points="175,36 188,30 188,44 175,50" fill="#E2E8F0" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>
+            </g>
+            <!-- 위쪽 블록에서 아래 빈자리로 내려오는 화살표 -->
+            <path d="M183 42 L166 72" stroke="#2B2118" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M183 42 L166 72" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="161,78 162,66 173,72" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        `,
+      },
+      {
+        id: 4,
+        badge: '4단계',
+        title: '2층 완성하기',
+        bgClass: 'bg-mintPastel',
+        accentColor: '#C9F2D9',
+        summary: "거꾸로 'T'자를 만들고 옆으로 쏙! 넣어 2층을 완성해요.",
+        tip: '노란색이 섞인 조각은 3층 거니까 패스!',
+        chant: ['오른쪽 아래로 넣기', '왼쪽 아래로 넣기'],
+        notation: null,
+        formulas: [
+          {
+            name: '오른쪽 아래로 넣기',
+            moves: ['U', 'R', "U'", "R'", "U'", "F'", 'U', 'F'],
+          },
+          {
+            name: '왼쪽 아래로 넣기',
+            moves: ["U'", "L'", 'U', 'L', 'U', 'F', "U'", "F'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#34D399"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 230 120" class="w-56 sm:w-64 h-auto">
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','Y','G'],['B','B','Y'],['B','B','B']],
+              [['R','GR','R'],['R','R','R'],['R','R','R']],
+              50, 16, 13
+            )}
+            <!-- 가운데 화살표 -->
+            <path d="M98 62 H118 M112 56 L119 62 L112 68" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','B','G'],['B','B','B'],['B','B','B']],
+              [['R','GR','R'],['R','R','R'],['R','R','R']],
+              170, 16, 13
+            )}
+            <!-- 회전 화살표 -->
+            <path d="M158 46 Q180 42 184 72" fill="none" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round"/>
+            <polygon points="184,77 178,68 189,68" fill="#22C55E"/>
+          </svg>
+        `,
+      },
+      {
+        id: 5,
+        badge: '5단계',
+        title: '윗면에 노란 십자가 맞추기',
+        bgClass: 'bg-skyPastel',
+        accentColor: '#B9E2FA',
+        summary: '앞면 시계 방향 → 트위스트 1번 → 앞면 되돌리기! (점 → ㄱ자 → 일자 → 십자)',
+        tip: 'ㄱ자는 왼쪽 위를 보게, 일자는 가로로 눕혀서 잡아요.',
+        chant: ['앞면 시계 (F)', '올리고 (R)', '밀고 (U)', '내리고 (R\')', '당기고 (U\')', '앞면 반시계 (F\')'],
+        notation: null,
+        formulas: [
+          {
+            name: '노란 십자 공식',
+            moves: ['F', 'R', 'U', "R'", "U'", "F'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#E5E7EB"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 280 116" class="w-64 sm:w-72 h-auto">
+            <!-- 1번 큐브: 앞면 시계 방향 -->
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['G','G','G'],['B','B','B'],['B','B','B']],
+              [['G','G','GR'],['R','R','GR'],['R','R','GR']],
+              44, 18, 11.5
+            )}
+            <!-- 앞면 시계 방향 화살표 -->
+            <path d="M58 58 A 14 14 0 1 1 56 80" fill="none" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="52,78 60,84 59,74" fill="#2B2118"/>
+            <path d="M84 60 H98 M93 55 L99 60 L93 65" fill="none" stroke="#A78BFA" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- 2번 큐브: 트위스트(층이 엇갈려 돌아가는 모습!) -->
+            <g transform="translate(140, 18)">
+              <!-- 아랫층 (살짝 왼쪽으로 돌아감) -->
+              <g transform="translate(-4, 24) rotate(8)">
+                <polygon points="-22,6 0,18 22,6 0,-6" fill="#4B5563" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-22,6 0,18 0,30 -22,18" fill="#22C55E" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-14,10 -7,14 -7,26 -14,22" fill="#22C55E" stroke="#2B2118" stroke-width="1.2"/>
+                <polygon points="-7,14 0,18 0,30 -7,26" fill="#16A34A" stroke="#2B2118" stroke-width="1.2"/>
+                <polygon points="0,18 22,6 22,18 0,30" fill="#FB923C" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="0,18 11,12 11,24 0,30" fill="#EF4444" stroke="#2B2118" stroke-width="1.2"/>
+              </g>
+              <!-- 중간층 (반대쪽으로 엇갈려 비틀림) -->
+              <g transform="translate(2, 12) rotate(-10)">
+                <polygon points="-22,6 0,18 22,6 0,-6" fill="#4B5563" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-22,6 0,18 0,30 -22,18" fill="#FDE047" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-10,12 0,18 0,30 -10,24" fill="#FB923C" stroke="#2B2118" stroke-width="1.2"/>
+                <polygon points="0,18 22,6 22,18 0,30" fill="#3B82F6" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="0,18 11,12 11,24 0,30" fill="#9CA3AF" stroke="#2B2118" stroke-width="1.2"/>
+              </g>
+              <!-- 윗층 (노란 줄 + 돌아가는 모습) -->
+              <g transform="translate(0, 0) rotate(6)">
+                <polygon points="0,-6 21,5 0,16 -21,5" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-7,-2 14,9 7,13 -14,2" fill="#FDE047" stroke="#2B2118" stroke-width="1.2"/>
+                <polygon points="-21,5 0,16 0,27 -21,16" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.5"/>
+                <polygon points="-7,12 0,16 0,27 -7,23" fill="#22C55E" stroke="#2B2118" stroke-width="1.2"/>
+                <polygon points="0,16 21,5 21,16 0,27" fill="#FB923C" stroke="#2B2118" stroke-width="1.5"/>
+              </g>
+              <!-- 트위스트 왼쪽 회전 화살표 -->
+              <path d="M22 30 Q4 44 -14 34" fill="none" stroke="#2B2118" stroke-width="4" stroke-linecap="round"/>
+              <path d="M22 30 Q4 44 -14 34" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+              <polygon points="-18,31 -9,30 -12,40" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/>
+            </g>
+
+            <path d="M180 60 H194 M189 55 L195 60 L189 65" fill="none" stroke="#A78BFA" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 3번 큐브: 노란 십자 완성 -->
+            ${drawIsoCube(
+              [['W','Y','W'],['Y','Y','Y'],['W','Y','W']],
+              [['G','G','G'],['B','B','B'],['B','B','B']],
+              [['G','G','O'],['R','R','GR'],['R','R','GR']],
+              236, 18, 11.5
+            )}
+            <!-- 앞면 되돌리기 화살표 -->
+            <path d="M208 62 Q220 74 234 68" fill="none" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="237,66 229,63 231,73" fill="#2B2118"/>
+          </svg>
+        `,
+      },
+      {
+        id: 6,
+        badge: '6단계 (물고기!)',
+        title: '윗면 노란색 다 맞추기',
+        bgClass: 'bg-softYellow',
+        accentColor: '#FFE699',
+        summary: '물고기 공식으로 윗면 노란색을 전부 채워요! (머리는 왼쪽 아래!)',
+        tip: '물고기가 없으면 아무 데서나 1번 돌리면 물고기가 나와요.',
+        chant: ['올리고! (R)', '밀고! (U)', '내리고! (R\')', '밀고! (U)', '올리고! (R)', '두 번 밀고! (U2)', '내리고! (R\')'],
+        notation: null,
+        formulas: [
+          {
+            name: '물고기 공식',
+            moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#FACC15"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 180 120" class="w-44 sm:w-52 h-auto">
+            ${drawIsoCube(
+              [['Y','Y','Y'],['Y','Y','Y'],['Y','Y','Y']],
+              [['G','G','G'],['B','B','B'],['B','B','B']],
+              [['G','G','G'],['R','R','R'],['R','R','R']],
+              72, 16, 14
+            )}
+            <text x="126" y="54" font-size="28">🐠</text>
+          </svg>
+        `,
+      },
+      {
+        id: 7,
+        badge: '7단계',
+        title: '3층 네 귀퉁이 맞추기',
+        bgClass: 'bg-peachCoral',
+        accentColor: '#FFD1C1',
+        summary: '같은 색 귀퉁이(헤드라이트)를 찾아 왼쪽(또는 뒤)에 두고 공식을 써요.',
+        tip: '4면 모두 양쪽 귀퉁이 색이 같아지면 마지막 단계로!',
+        chant: ['같은 색 뒤로!', '귀퉁이 공식 쓰기!'],
+        notation: null,
+        formulas: [
+          {
+            name: '귀퉁이 공식',
+            moves: ['U', 'R', "U'", "L'", 'U', "R'", "U'", 'L'],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#E5E7EB"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 230 120" class="w-56 sm:w-64 h-auto">
+            ${drawIsoCube(
+              [['W','W','W'],['W','Y','W'],['W','W','W']],
+              [['R','GR','GR'],['B','B','B'],['B','B','B']],
+              [['O','G','O'],['R','R','R'],['R','R','R']],
+              50, 16, 13
+            )}
+            <!-- 헤드라이트 화살표 -->
+            <path d="M16 42 L28 48" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M84 42 L72 48" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M98 62 H118 M112 56 L119 62 L112 68" fill="none" stroke="#60A5FA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            ${drawIsoCube(
+              [['W','Y','Y'],['W','W','W'],['W','W','W']],
+              [['O','GR','Y'],['B','B','B'],['B','B','B']],
+              [['R','B','R'],['R','R','R'],['R','R','R']],
+              170, 16, 13
+            )}
+          </svg>
+        `,
+      },
+      {
+        id: 8,
+        badge: '8단계 (완성!)',
+        title: '3층 모서리 맞추기 (전체 완성!)',
+        bgClass: 'bg-mintPastel',
+        accentColor: '#C9F2D9',
+        summary: '마지막 공식으로 남은 모서리를 맞추면 전체 완성! 다 맞은 면은 뒤로 보내요.',
+        tip: '한 번에 안 끝나면 다 맞은 면을 뒤에 두고 한 번 더!',
+        chant: ['다 맞은 면 뒤쪽에!', '완성 공식 돌리기!', '짜잔! 완성!'],
+        notation: null,
+        formulas: [
+          {
+            name: '완성 공식',
+            moves: ['R', "U'", 'R', 'U', 'R', 'U', 'R', "U'", "R'", "U'", 'R2'],
+          },
+        ],
+        svg: `
+          <svg viewBox="0 0 180 180" class="w-36 h-36 sm:w-44 sm:h-44">
+            <rect x="20" y="20" width="140" height="140" rx="18" fill="#5A4634"/>
+            <rect x="28" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="28" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="28" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="71" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="28" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="71" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <rect x="114" y="114" width="38" height="38" rx="6" fill="#F87171"/>
+            <text x="148" y="34" font-size="24">✨</text>
+            <text x="14" y="156" font-size="24">🏆</text>
+          </svg>
+        `,
+        sideSvg: `
+          <svg viewBox="0 0 230 120" class="w-56 sm:w-64 h-auto">
+            ${drawIsoCube(
+              [['Y','W','Y'],['W','B','W'],['W','W','O']],
+              [['Y','B','G'],['B','B','B'],['B','B','B']],
+              [['G','O','GR'],['R','R','R'],['R','R','R']],
+              50, 16, 13
+            )}
+            <!-- 모서리 가리키는 화살표 -->
+            <path d="M14 54 L28 50" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M86 54 L72 50" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M98 62 H118 M112 56 L119 62 L112 68" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            ${drawIsoCube(
+              [['Y','Y','Y'],['Y','Y','Y'],['Y','Y','Y']],
+              [['B','B','B'],['B','B','B'],['B','B','B']],
+              [['O','O','O'],['O','O','O'],['O','O','O']],
+              170, 16, 13
+            )}
+            <text x="194" y="28" font-size="20">✨</text>
+            <text x="134" y="28" font-size="16">✨</text>
+          </svg>
+        `,
+      },
+    ];
+
+    let currentMode = '333'; // '333' | 'ultimate'
+    let stepsData = cube333Steps;
+    const completedByMode = {
+      ultimate: new Set(),
+      '333': new Set(),
+    };
+    let currentStepIndex = 0;
+    let activeChantIndex = 0;
+    let activeFormulaTab = 0;
+    let soundEnabled = true;
+    let playTimer = null;
+    let activeFormulaIdx = -1;
+    let activeMoveIdx = -1;
+
+    // 순서대로 보기 자동 재생
+    window.playFormula = function (fIdx, totalMoves) {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      if (activeFormulaIdx === fIdx) {
+        activeFormulaIdx = -1;
+        activeMoveIdx = -1;
+        renderStepCard();
+        return;
+      }
+      activeFormulaIdx = fIdx;
+      activeMoveIdx = 0;
+      playSound('chant', 0);
+      renderStepCard();
+
+      playTimer = setInterval(() => {
+        activeMoveIdx++;
+        if (activeMoveIdx >= totalMoves) {
+          clearInterval(playTimer);
+          playTimer = null;
+          setTimeout(() => {
+            activeFormulaIdx = -1;
+            activeMoveIdx = -1;
+            renderStepCard();
+          }, 500);
+          return;
+        }
+        playSound('chant', activeMoveIdx);
+        renderStepCard();
+      }, 650);
+    };
+
+    // 모드 전환 함수
+    window.switchMode = function (mode) {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      activeFormulaIdx = -1;
+      activeMoveIdx = -1;
+      if (currentMode === mode) return;
+      playSound('tap');
+      currentMode = mode;
+      stepsData = mode === 'ultimate' ? ultimateSteps : cube333Steps;
+      currentStepIndex = 0;
+      activeChantIndex = 0;
+      activeFormulaTab = 0;
+
+      const uBtn = document.getElementById('mode-ultimate-btn');
+      const cBtn = document.getElementById('mode-333-btn');
+      if (mode === 'ultimate') {
+        uBtn.className = 'btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-cocoa bg-softYellow shadow-[0_2px_0_#5A4634]';
+        cBtn.className = 'btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-transparent text-cocoa/70 hover:bg-amber-50';
+      } else {
+        cBtn.className = 'btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-cocoa bg-skyPastel shadow-[0_2px_0_#5A4634]';
+        uBtn.className = 'btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-xl border-2 border-transparent text-cocoa/70 hover:bg-amber-50';
+      }
+
+      renderTabs();
+      renderStepCard();
+      updateProgress();
+    };
+
+    // Tone.js 신디사이저 초기화
+    const sfxSynth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 },
+    }).toDestination();
+    sfxSynth.volume.value = -8;
+
+    async function ensureAudioStarted() {
+      if (Tone.context.state !== 'running') {
+        await Tone.start();
+      }
+    }
+
+    // 음향 효과 재생 함수
+    function playSound(type, noteIndex = 0) {
+      if (!soundEnabled) return;
+      ensureAudioStarted();
+      try {
+        const now = Tone.now();
+        if (type === 'tap') {
+          sfxSynth.triggerAttackRelease('C5', '16n', now);
+        } else if (type === 'chant') {
+          const scale = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'];
+          const note = scale[noteIndex % scale.length];
+          sfxSynth.triggerAttackRelease(note, '8n', now);
+        } else if (type === 'stamp') {
+          sfxSynth.triggerAttackRelease('E5', '16n', now);
+          sfxSynth.triggerAttackRelease('G5', '8n', now + 0.09);
+        } else if (type === 'unstamp') {
+          sfxSynth.triggerAttackRelease('D5', '16n', now);
+          sfxSynth.triggerAttackRelease('B4', '8n', now + 0.08);
+        } else if (type === 'fanfare') {
+          sfxSynth.triggerAttackRelease('C5', '16n', now);
+          sfxSynth.triggerAttackRelease('E5', '16n', now + 0.1);
+          sfxSynth.triggerAttackRelease('G5', '16n', now + 0.2);
+          sfxSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.32);
+        }
+      } catch (e) {
+        // 오디오 오류 무시
+      }
+    }
+
+    window.toggleSound = function () {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle-btn');
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSound('tap');
+    };
+
+    // DOM 요소
+    const stepTabsEl = document.getElementById('step-tabs');
+    const stepCardEl = document.getElementById('step-card');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const progressTextEl = document.getElementById('progress-text');
+    const progressBarEl = document.getElementById('progress-bar');
+    const celebrateModal = document.getElementById('celebrate-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+
+    // 진행률 업데이트
+    function updateProgress() {
+      if (!progressTextEl || !progressBarEl) return;
+      const completedSteps = completedByMode[currentMode];
+      const count = completedSteps.size;
+      const total = stepsData.length;
+      progressTextEl.textContent = `${count} / ${total} 완료`;
+      progressBarEl.style.width = `${(count / total) * 100}%`;
+
+      if (count === total) {
+        const modeName = currentMode === 'ultimate' ? '얼티미티원 큐브' : '3×3×3 큐브';
+        document.getElementById('celebrate-text').innerHTML =
+          `1단계부터 ${total}단계까지 모두 완료했어요!<br />이제 너도 <span class="text-orange-600">${modeName} 박사님!</span>`;
+        celebrateModal.classList.remove('hidden');
+        celebrateModal.classList.add('flex');
+        playSound('fanfare');
+      }
+    }
+
+    // 탭 렌더링
+    function renderTabs() {
+      stepTabsEl.innerHTML = stepsData
+        .map((step, idx) => {
+          const isActive = idx === currentStepIndex;
+          return `
+            <button
+              onclick="goToStep(${idx})"
+              class="btn-pop font-title text-sm sm:text-base px-4 py-2 rounded-2xl border-2 border-cocoa transition-colors flex items-center gap-1.5 ${
+                isActive
+                  ? `${step.bgClass} shadow-[0_3px_0_#5A4634] scale-105`
+                  : 'bg-white/80 hover:bg-white shadow-[0_2px_0_rgba(90,70,52,0.2)]'
+              }"
+            >
+              <span>${step.id}단계</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    // 메인 카드 렌더링
+    function renderStepCard() {
+      const step = stepsData[currentStepIndex];
+
+      const moveArrowMap = {
+        "R": "⬆️",
+        "R'": "⬇️",
+        "R2": "🔁",
+        "U": "⬅️",
+        "U'": "➡️",
+        "U2": "🔁",
+        "F": "↻",
+        "F'": "↺",
+        "F2": "🔁",
+        "L": "⬇️",
+        "L'": "⬆️",
+        "r": "⏫",
+        "r'": "⏬",
+      };
+
+      function formatNotationWithArrows(notationStr) {
+        if (!notationStr) return '';
+        // 괄호 안의 부연 설명 분리 (예: "(오른손 트위스트)")
+        let mainPart = notationStr;
+        let suffix = '';
+        const match = notationStr.match(/^(.*?)\s*(\([^)]+\))$/);
+        if (match && !match[1].includes('(')) {
+          mainPart = match[1];
+          suffix = `<span class="text-xs font-bold text-cocoa/70 ml-1">${match[2]}</span>`;
+        }
+        const tokens = mainPart.split('·').map(t => t.trim()).filter(Boolean);
+        const badges = tokens.map(token => {
+          const clean = token.replace(/[()]/g, '').trim();
+          const arrow = moveArrowMap[clean] || '';
+          return `<span class="inline-flex items-center gap-0.5 bg-amber-100/90 border border-cocoa/25 rounded-lg px-2 py-0.5 text-amber-900 font-extrabold">${token}${arrow ? `<span class="text-xs">${arrow}</span>` : ''}</span>`;
+        });
+        return `<span class="inline-flex flex-wrap items-center justify-center gap-1">${badges.join('<span class="text-cocoa/40 font-bold text-xs">→</span>')}${suffix}</span>`;
+      }
+
+      // 3x3 큐브 회전 가이드 SVG 카드 생성 함수
+      function getMoveCardSvg(move) {
+        const colors = {
+          blueBg: '#DBEAFE',
+          blueStroke: '#3B82F6',
+          blueArrow: '#0284C7',
+          pinkBg: '#FCE7F3',
+          pinkStroke: '#EC4899',
+          pinkArrow: '#DB2777',
+          orangeBg: '#FFEDD5',
+          orangeStroke: '#F59E0B',
+          orangeArrow: '#D97706',
+          greenBg: '#DCFCE7',
+          greenStroke: '#22C55E',
+          greenArrow: '#16A34A',
+          grayBg: '#F1F5F9',
+          grayStroke: '#CBD5E1',
+        };
+
+        // 기본 3x3 격자 좌표
+        const xs = [6, 23, 40];
+        const ys = [6, 23, 40];
+
+        const highlightCell = (r, c) => {
+          if (['R', "R'", 'R2'].includes(move) && c === 2) return 'blue';
+          if (['L', "L'"].includes(move) && c === 0) return 'pink';
+          if (['U', "U'", 'U2'].includes(move) && r === 0) return 'orange';
+          if (['F', "F'", 'F2'].includes(move)) return 'green';
+          if (['r', "r'"].includes(move) && c >= 1) return 'blue';
+          return 'gray';
+        };
+
+        let rects = '';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const type = highlightCell(r, c);
+            const fill = colors[type + 'Bg'];
+            const stroke = colors[type + 'Stroke'];
+            rects += `<rect x="${xs[c]}" y="${ys[r]}" width="14" height="14" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
+          }
+        }
+
+        let arrow = '';
+        if (move === 'R') {
+          arrow = `<path d="M47 48 V12 M41 19 L47 11 L53 19" fill="none" stroke="${colors.blueArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === "R'") {
+          arrow = `<path d="M47 12 V48 M41 41 L47 49 L53 41" fill="none" stroke="${colors.blueArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === 'R2') {
+          arrow = `<path d="M47 48 V12 M41 19 L47 11 L53 19 M41 41 L47 49 L53 41" fill="none" stroke="${colors.blueArrow}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === 'U') {
+          arrow = `<path d="M48 13 H12 M19 7 L11 13 L19 19" fill="none" stroke="${colors.orangeArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === "U'") {
+          arrow = `<path d="M12 13 H48 M41 7 L49 13 L41 19" fill="none" stroke="${colors.orangeArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === 'U2') {
+          arrow = `<path d="M48 13 H12 M19 7 L11 13 L19 19 M41 7 L49 13 L41 19" fill="none" stroke="${colors.orangeArrow}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === 'L') {
+          arrow = `<path d="M13 12 V48 M7 41 L13 49 L19 41" fill="none" stroke="${colors.pinkArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === "L'") {
+          arrow = `<path d="M13 48 V12 M7 19 L13 11 L19 19" fill="none" stroke="${colors.pinkArrow}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (move === 'F' || move === 'F2') {
+          arrow = `<path d="M16 30 A14 14 0 1 1 30 44" fill="none" stroke="${colors.greenArrow}" stroke-width="3.5" stroke-linecap="round"/><path d="M35 39 L29 44 L35 49" fill="none" stroke="${colors.greenArrow}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${move === 'F2' ? `<text x="27" y="34" font-size="11" font-weight="900" fill="${colors.greenArrow}">2</text>` : ''}`;
+        } else if (move === "F'") {
+          arrow = `<path d="M44 30 A14 14 0 1 0 30 44" fill="none" stroke="${colors.greenArrow}" stroke-width="3.5" stroke-linecap="round"/><path d="M25 39 L31 44 L25 49" fill="none" stroke="${colors.greenArrow}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+
+        return `<svg viewBox="0 0 60 60" class="w-12 h-12 sm:w-14 sm:h-14 mx-auto">${rects}${arrow}</svg>`;
+      }
+
+      const moveDescMap = {
+        "R": "오른쪽 위로",
+        "R'": "오른쪽 아래로",
+        "R2": "오른쪽 두 번",
+        "U": "윗줄 왼쪽으로",
+        "U'": "윗줄 오른쪽으로",
+        "U2": "윗줄 두 번",
+        "F": "앞면 시계방향",
+        "F'": "앞면 반시계",
+        "F2": "앞면 두 번",
+        "L": "왼쪽 아래로",
+        "L'": "왼쪽 위로",
+      };
+
+      let chantHtml = '';
+      if ((step.formulas && step.formulas.length > 0) || (step.chant && step.chant.length > 0)) {
+        const hasMultiFormulas = step.formulas && step.formulas.length > 1;
+        const selectedFormula =
+          step.formulas && step.formulas.length > 0
+            ? step.formulas[Math.min(activeFormulaTab, step.formulas.length - 1)]
+            : null;
+
+        // 0) 공식이 2개 이상일 때 선택 탭 버튼 표시
+        const formulaTabsHtml = hasMultiFormulas
+          ? `
+            <div class="flex flex-wrap gap-2 justify-center mb-3">
+              ${step.formulas
+                .map(
+                  (f, idx) => `
+                  <button
+                    onclick="selectFormulaTab(${idx})"
+                    class="btn-pop font-title text-sm sm:text-base px-4 py-1.5 rounded-xl border-2 transition-all ${
+                      idx === activeFormulaTab
+                        ? 'bg-skyPastel border-cocoa shadow-[0_2px_0_#5A4634]'
+                        : 'bg-white border-cocoa/30 text-cocoa/70 hover:border-cocoa/50'
+                    }"
+                  >
+                    ${f.name}
+                  </button>
+                `
+                )
+                .join('')}
+            </div>
+          `
+          : '';
+
+        // 1) 선택된 공식의 3x3 화살표 카드 영역
+        let formulaSectionsHtml = '';
+        if (selectedFormula) {
+          const cards = selectedFormula.moves
+            .map((tok, i) => {
+              const isMatched = i === activeChantIndex;
+              return `
+                <button
+                  onclick="setChant(${i})"
+                  class="btn-pop rounded-2xl p-2 text-center transition-all border-2 ${
+                    isMatched
+                      ? 'bg-orange-300 border-cocoa scale-105 shadow-[0_2px_0_#5A4634]'
+                      : 'bg-slate-50 border-cocoa/15 hover:border-cocoa/40'
+                  }"
+                >
+                  <div class="flex items-center justify-between text-xs font-extrabold mb-1 px-0.5">
+                    <span class="${isMatched ? 'text-cocoa' : 'text-slate-500'}">${i + 1}</span>
+                    <span class="${isMatched ? 'text-cocoa' : (['L', "L'"].includes(tok) ? 'text-pink-600' : 'text-blue-600')}">${tok}</span>
+                  </div>
+                  ${getMoveCardSvg(tok)}
+                  <div class="text-[11px] font-bold text-cocoa mt-1 leading-tight">
+                    ${moveDescMap[tok] || tok}
+                  </div>
+                </button>
+              `;
+            })
+            .join('');
+
+          formulaSectionsHtml = `
+            <div class="mb-4 last:mb-0">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-title text-base sm:text-lg text-cocoa">🧭 ${selectedFormula.name}</span>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                ${cards}
+              </div>
+            </div>
+          `;
+        }
+
+        // 2) 기존 공식 기호 화살표 배지
+        const notationBadge = step.notation
+          ? `<div class="mt-3 mb-2.5 text-center">
+               <div class="inline-flex flex-wrap items-center justify-center gap-1.5 bg-white border-2 border-cocoa/30 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-extrabold text-amber-800 tracking-wide">
+                 <span>🔤 공식 기호:</span>
+                 ${formatNotationWithArrows(step.notation)}
+               </div>
+             </div>`
+          : '';
+
+        // 3) 말로 외우는 주문 (선택된 공식의 동작과 1:1 매칭)
+        const moveChantMap = {
+          "R": "올리고! (R)",
+          "R'": "내리고! (R')",
+          "R2": "두 번! (R2)",
+          "U": "밀고! (U)",
+          "U'": "당기고! (U')",
+          "U2": "두 번 밀고! (U2)",
+          "F": "앞면 시계! (F)",
+          "F'": "앞면 반시계! (F')",
+          "F2": "앞면 두 번! (F2)",
+          "L": "왼쪽 내리고! (L)",
+          "L'": "왼쪽 올리고! (L')",
+        };
+        const chantItems = selectedFormula
+          ? selectedFormula.moves.map((tok) => moveChantMap[tok] || tok)
+          : (step.chant || []);
+
+        const chantButtonsHtml =
+          chantItems.length > 0
+            ? `
+            <div class="mt-3 pt-3 border-t-2 border-dashed border-cocoa/15">
+              <div class="flex items-center justify-center mb-2">
+                <span class="font-title text-sm sm:text-base text-cocoa">🪄 따라 외우는 주문!</span>
+              </div>
+              <div class="flex flex-wrap gap-2 justify-center">
+                ${chantItems
+                  .map(
+                    (c, i) => `
+                    <button
+                      onclick="setChant(${i})"
+                      class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-all ${
+                        i === activeChantIndex
+                          ? 'bg-orange-300 border-cocoa scale-105 shadow-[0_2px_0_#5A4634]'
+                          : 'bg-white border-cocoa/30 text-cocoa/70'
+                      }"
+                    >
+                      ${i + 1}. ${c}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
+            `
+            : '';
+
+        chantHtml = `
+          <div class="mt-4 bg-amber-50/90 border-2 border-cocoa/20 rounded-2xl p-3.5">
+            ${formulaTabsHtml}
+            ${formulaSectionsHtml}
+            ${notationBadge}
+            ${chantButtonsHtml}
+            <div class="mt-3 pt-2 border-t border-cocoa/15 flex flex-wrap gap-x-3 gap-y-1.5 justify-center text-[11px] sm:text-xs font-bold text-cocoa/80">
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>R</b> ⬆️ 오른쪽 올리기</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>R'</b> ⬇️ 오른쪽 내리기</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>U</b> ⬅️ 윗줄 왼쪽</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>U'</b> ➡️ 윗줄 오른쪽</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>U2</b> 🔁 두 번</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>F</b> ↻ 앞면 시계</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>F'</b> ↺ 앞면 반시계</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>L</b> ⬇️ 왼쪽 내리기</span>
+              <span class="bg-white/80 px-2 py-0.5 rounded-lg border border-cocoa/15"><b>L'</b> ⬆️ 왼쪽 올리기</span>
+            </div>
+          </div>
+        `;
+      }
+
+      stepCardEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="${step.bgClass} border-2 border-cocoa font-title text-sm sm:text-base px-3 py-1 rounded-full">
+            ${step.badge}
+          </span>
+        </div>
+
+        <h2 class="font-title text-2xl sm:text-3xl text-cocoa mb-3 text-center">
+          ${step.title}
+        </h2>
+
+        <div class="my-3 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div class="flex flex-col items-center">
+            ${step.svg}
+          </div>
+          ${
+            step.sideSvg
+              ? `<div class="flex flex-col items-center border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-cocoa/20 pt-3 sm:pt-0 sm:pl-4">
+                   ${step.sideSvg}
+                 </div>`
+              : ''
+          }
+        </div>
+
+        <p class="text-center font-extrabold text-base sm:text-lg text-cocoa mt-2 mb-3 leading-snug">
+          ${step.summary}
+        </p>
+
+        <div class="${step.bgClass}/60 border-2 border-cocoa/20 rounded-2xl p-3 text-xs sm:text-sm font-bold leading-relaxed">
+          💡 <span class="underline decoration-2 decoration-amber-500">짱샘의 꿀팁:</span> ${step.tip}
+        </div>
+
+        ${chantHtml}
+      `;
+
+      // 애니메이션 재실행
+      stepCardEl.classList.remove('animate-pop');
+      void stepCardEl.offsetWidth;
+      stepCardEl.classList.add('animate-pop');
+
+      // 이전/다음 버튼 상태
+      prevBtn.disabled = currentStepIndex === 0;
+      nextBtn.disabled = currentStepIndex === stepsData.length - 1;
+    }
+
+    // 전역 핸들러 함수들
+    window.goToStep = function (idx) {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      activeFormulaIdx = -1;
+      activeMoveIdx = -1;
+      playSound('tap');
+      currentStepIndex = idx;
+      activeChantIndex = 0;
+      activeFormulaTab = 0;
+      renderTabs();
+      renderStepCard();
+    };
+
+    window.selectFormulaTab = function (idx) {
+      activeFormulaTab = idx;
+      activeChantIndex = 0;
+      playSound('tap');
+      renderStepCard();
+    };
+
+    window.toggleComplete = function (stepId) {
+      const completedSteps = completedByMode[currentMode];
+      if (completedSteps.has(stepId)) {
+        completedSteps.delete(stepId);
+        playSound('unstamp');
+      } else {
+        completedSteps.add(stepId);
+        playSound('stamp');
+      }
+      renderTabs();
+      renderStepCard();
+      updateProgress();
+    };
+
+    window.setChant = function (idx) {
+      activeChantIndex = idx;
+      playSound('chant', idx);
+      renderStepCard();
+    };
+
+    window.nextChant = function (length) {
+      activeChantIndex = (activeChantIndex + 1) % length;
+      playSound('chant', activeChantIndex);
+      renderStepCard();
+    };
+
+    prevBtn.addEventListener('click', () => {
+      if (currentStepIndex > 0) goToStep(currentStepIndex - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentStepIndex < stepsData.length - 1) goToStep(currentStepIndex + 1);
+    });
+
+    closeModalBtn.addEventListener('click', () => {
+      celebrateModal.classList.add('hidden');
+      celebrateModal.classList.remove('flex');
+    });
+
+    // 초기화
+    renderTabs();
+    renderStepCard();
+    updateProgress();
+  </script>
+</body>
+</html>
